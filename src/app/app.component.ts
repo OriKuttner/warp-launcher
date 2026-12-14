@@ -1,7 +1,8 @@
-import { Component, OnInit, signal, ElementRef, ViewChild } from '@angular/core';
+import { Component, OnInit, signal, ElementRef, ViewChild, NgZone, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 
 export interface PwaApp {
   id: string;
@@ -33,11 +34,20 @@ export class AppComponent implements OnInit {
 
   @ViewChild('appDialog') appDialog!: ElementRef<HTMLDialogElement>;
 
+  private ngZone = inject(NgZone);
+
   ngOnInit(): void {
     this.loadApps();
     this.loadActiveApps();
     window.addEventListener('focus', () => {
       this.loadActiveApps();
+      invoke('sync_titles').catch(() => {});
+    });
+    listen('apps-updated', () => {
+      this.ngZone.run(() => {
+        this.loadApps();
+        this.loadActiveApps();
+      });
     });
   }
 
